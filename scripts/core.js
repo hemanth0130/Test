@@ -178,5 +178,216 @@
     return { blob: smallest, met: false };
   }
 
-  return { formatBytes, safeName, uniqueName, fitDimensions, layoutPage, buildPdf, crc32, buildZip, fitToSize };
+  // ---- Crop: every value is a fraction of the image (0..1) ----
+  // ratio is the wanted pixel width/height (0 = free).
+  function initialCrop(ratio, imageRatio) {
+    if (!ratio) return { x: 0, y: 0, w: 1, h: 1 };
+    const r = ratio / imageRatio;
+    const w = Math.min(1, r);
+    const h = Math.min(1, 1 / r);
+    return { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
+  }
+
+  function dragCrop(rect, handle, dx, dy, ratio = 0, imageRatio = 1, min = 0.05) {
+    const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
+    if (handle === 'move') return { ...rect, x: clamp(rect.x + dx, 0, 1 - rect.w), y: clamp(rect.y + dy, 0, 1 - rect.h) };
+    const west = handle.includes('w');
+    const north = handle.includes('n');
+    const ax = west ? rect.x + rect.w : rect.x; // the opposite corner stays put
+    const ay = north ? rect.y + rect.h : rect.y;
+    const maxW = west ? ax : 1 - ax;
+    const maxH = north ? ay : 1 - ay;
+    let w = clamp(rect.w + (west ? -dx : dx), min, maxW);
+    let h = clamp(rect.h + (north ? -dy : dy), min, maxH);
+    if (ratio) {
+      const r = ratio / imageRatio;
+      h = w / r;
+      if (h > maxH) {
+        h = maxH;
+        w = h * r;
+      }
+    }
+    return { x: west ? ax - w : ax, y: north ? ay - h : ay, w, h };
+  }
+
+  // ---- Colour ----
+  const PRESETS = {
+    Original: {},
+    Vivid: { saturation: 35, contrast: 12 },
+    Mono: { effect: 'mono' },
+    Noir: { effect: 'mono', contrast: 35 },
+    Sepia: { effect: 'sepia' },
+    Warm: { warmth: 45, saturation: 8 },
+    Cool: { warmth: -45 },
+    Fade: { fade: 22, saturation: -15 },
+    Invert: { effect: 'invert' },
+  };
+
+  // In-place adjustment of RGBA data (a Uint8ClampedArray). Sliders are -100..100.
+  function adjustPixels(data, { brightness = 0, contrast = 0, saturation = 0, warmth = 0, fade = 0, effect = 'none' }) {
+    const c = contrast * 1.5;
+    const factor = (259 * (c + 255)) / (255 * (259 - c));
+    const light = brightness * 1.27;
+    const sat = effect === 'mono' ? 0 : 1 + saturation / 100;
+    const warm = warmth * 0.4;
+    const lift = fade / 100;
+    for (let i = 0; i < data.length; i += 4) {
+      let r = data[i];
+      let g = data[i + 1];
+      let b = data[i + 2];
+      if (effect === 'sepia') {
+        [r, g, b] = [0.393 * r + 0.769 * g + 0.189 * b, 0.349 * r + 0.686 * g + 0.168 * b, 0.272 * r + 0.534 * g + 0.131 * b];
+      } else if (effect === 'invert') {
+        [r, g, b] = [255 - r, 255 - g, 255 - b];
+      }
+      const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+      r = factor * (gray + (r - gray) * sat - 128) + 128 + light + warm;
+      g = factor * (gray + (g - gray) * sat - 128) + 128 + light;
+      b = factor * (gray + (b - gray) * sat - 128) + 128 + light - warm;
+      data[i] = r + (150 - r) * lift;
+      data[i + 1] = g + (150 - g) * lift;
+      data[i + 2] = b + (150 - b) * lift;
+    }
+    return data;
+  }
+
+  // Dominant colours of RGBA data as [r, g, b], most common first.
+  function palette(data, count = 6) {
+    const buckets = new Map();
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 128) continue;
+      const key = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4);
+      const bucket = buckets.get(key) || [0, 0, 0, 0];
+      bucket[0] += data[i];
+      bucket[1] += data[i + 1];
+      bucket[2] += data[i + 2];
+      bucket[3] += 1;
+      buckets.set(key, bucket);
+    }
+    const picked = [];
+    for (const [r, g, b, n] of [...buckets.values()].sort((x, y) => y[3] - x[3])) {
+      const color = [r, g, b].map((v) => Math.round(v / n));
+      if (picked.every((p) => Math.hypot(p[0] - color[0], p[1] - color[1], p[2] - color[2]) > 40)) picked.push(color);
+      if (picked.length === count) break;
+    }
+    return picked;
+  }
+
+  const toHex = (rgb) => `#${Array.from(rgb).slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+
+  // ---- Layout ----
+  function collageLayout(sizes, { layout = 'grid', columns = 2, gap = 0, width = 1080 } = {}) {
+    const count = sizes.length;
+    const space = Math.min(gap, width / (2 * (count + 1))); // gaps never swallow the picture
+    let height;
+    let rects;
+    if (layout === 'vertical') {
+      let y = space;
+      rects = sizes.map(([w, h]) => {
+        const rect = { x: space, y, w: width - 2 * space, h: (h * (width - 2 * space)) / w };
+        y += rect.h + space;
+        return rect;
+      });
+      height = y;
+    } else if (layout === 'horizontal') {
+      const row = (width - space * (count + 1)) / sizes.reduce((sum, [w, h]) => sum + w / h, 0);
+      let x = space;
+      rects = sizes.map(([w, h]) => {
+        const rect = { x, y: space, w: (row * w) / h, h: row };
+        x += rect.w + space;
+        return rect;
+      });
+      height = row + 2 * space;
+    } else {
+      const cols = Math.min(columns, count);
+      const cell = (width - space * (cols + 1)) / cols;
+      rects = sizes.map((_, i) => ({ x: space + (i % cols) * (cell + space), y: space + Math.floor(i / cols) * (cell + space), w: cell, h: cell }));
+      height = Math.ceil(count / cols) * (cell + space) + space;
+    }
+    const scale = Math.min(1, Math.sqrt(16e6 / (width * height)), 8192 / Math.max(width, height));
+    return {
+      width: Math.round(width * scale),
+      height: Math.max(1, Math.round(height * scale)),
+      rects: rects.map((r) => ({ x: r.x * scale, y: r.y * scale, w: r.w * scale, h: r.h * scale })),
+    };
+  }
+
+  function splitTiles(width, height, rows, cols) {
+    const tiles = [];
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const x = Math.round((col * width) / cols);
+        const y = Math.round((row * height) / rows);
+        tiles.push({ row: row + 1, col: col + 1, x, y, w: Math.round(((col + 1) * width) / cols) - x, h: Math.round(((row + 1) * height) / rows) - y });
+      }
+    }
+    return tiles;
+  }
+
+  // ---- Photo metadata (EXIF in JPEG files) ----
+  const EXIF_TAGS = {
+    0x010f: 'Camera make', 0x0110: 'Camera model', 0x0131: 'Software', 0x9003: 'Date taken',
+    0x829a: 'Exposure (s)', 0x829d: 'F-number', 0x8827: 'ISO', 0x920a: 'Focal length (mm)',
+  };
+
+  function parseTiff(view, start, out) {
+    const little = view.getUint16(start) === 0x4949;
+    const u16 = (o) => view.getUint16(start + o, little);
+    const u32 = (o) => view.getUint32(start + o, little);
+    const sizes = { 2: 1, 3: 2, 4: 4, 5: 8 };
+    const value = (entry) => {
+      const type = u16(entry + 2);
+      const count = u32(entry + 4);
+      const at = (sizes[type] || 1) * count > 4 ? u32(entry + 8) : entry + 8;
+      if (type === 2) {
+        let text = '';
+        for (let i = 0; i < count - 1 && i < 200; i++) text += String.fromCharCode(view.getUint8(start + at + i));
+        return text.trim();
+      }
+      if (type === 3) return u16(at);
+      if (type === 4) return u32(at);
+      if (type === 5) {
+        const list = Array.from({ length: Math.min(count, 3) }, (_, i) => u32(at + i * 8) / (u32(at + i * 8 + 4) || 1));
+        return count === 1 ? list[0] : list;
+      }
+      return undefined;
+    };
+    const walk = (dir, visit) => {
+      const entries = u16(dir);
+      for (let i = 0; i < entries; i++) visit(u16(dir + 2 + i * 12), dir + 2 + i * 12);
+    };
+    const gps = {};
+    const read = (tag, entry) => {
+      if (tag === 0x8825) walk(u32(entry + 8), (t, e) => { gps[t] = value(e); });
+      else if (tag === 0x8769) walk(u32(entry + 8), read);
+      else if (EXIF_TAGS[tag]) out[EXIF_TAGS[tag]] = value(entry);
+    };
+    walk(u32(4), read);
+    const degrees = (v, ref) => (Array.isArray(v) ? ((v[0] + v[1] / 60 + v[2] / 3600) * (ref === 'S' || ref === 'W' ? -1 : 1)).toFixed(5) : '');
+    const lat = degrees(gps[2], gps[1]);
+    const lon = degrees(gps[4], gps[3]);
+    if (lat && lon) out['GPS location'] = `${lat}, ${lon}`;
+  }
+
+  function readExif(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const out = {};
+    try {
+      if (view.getUint16(0) !== 0xffd8) return out;
+      for (let offset = 2; offset + 10 < bytes.length; offset += 2 + view.getUint16(offset + 2)) {
+        const marker = view.getUint16(offset);
+        if (marker === 0xffe1 && view.getUint32(offset + 4) === 0x45786966) {
+          parseTiff(view, offset + 10, out);
+          break;
+        }
+        if (marker === 0xffda || marker >> 8 !== 0xff) break;
+      }
+    } catch { /* damaged metadata: show what was readable */ }
+    return out;
+  }
+
+  return {
+    formatBytes, safeName, uniqueName, fitDimensions, layoutPage, buildPdf, crc32, buildZip, fitToSize,
+    initialCrop, dragCrop, PRESETS, adjustPixels, palette, toHex, collageLayout, splitTiles, readExif,
+  };
 });

@@ -1,6 +1,8 @@
-// Runs before first paint so the saved theme never flashes.
+// Runs before first paint so the saved theme and accent never flash.
 (() => {
-  let theme = 'auto';
-  try { theme = localStorage.getItem('theme') || 'auto'; } catch { /* storage blocked */ }
-  document.documentElement.dataset.theme = theme;
+  try {
+    document.documentElement.dataset.theme = localStorage.getItem('theme') || 'auto';
+    const accent = localStorage.getItem('accent');
+    if (/^#[0-9a-f]{6}$/i.test(accent)) document.documentElement.style.setProperty('--accent', accent);
+  } catch { /* storage blocked: defaults apply */ }
 })();

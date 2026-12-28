@@ -4,109 +4,48 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'">
-  <meta name="description" content="Turn images into PDFs and compress photos to a chosen size. Private: files never leave your device.">
-  <meta name="theme-color" content="#f5f5fc">
-  <title>ImageToolkit Pro - Image &amp; PDF Utilities</title>
+  <meta name="description" content="Private image tools in your browser: PDF, compress, crop, filters, watermark, collage, split, colours and metadata.">
+  <meta name="theme-color" content="#fafafa">
+  <title>ImageToolkit Pro</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles/main.css">
   <script src="scripts/theme.js"></script>
   <script src="scripts/core.js" defer></script>
-  <script src="scripts/main.js" defer></script>
+  <script src="scripts/app.js" defer></script>
+  <script src="scripts/tools/pdf.js" defer></script>
+  <script src="scripts/tools/compress.js" defer></script>
+  <script src="scripts/tools/edit.js" defer></script>
+  <script src="scripts/tools/watermark.js" defer></script>
+  <script src="scripts/tools/collage.js" defer></script>
+  <script src="scripts/tools/split.js" defer></script>
+  <script src="scripts/tools/colors.js" defer></script>
+  <script src="scripts/tools/info.js" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <h1><img src="icons/icon.svg" alt="" width="36" height="36"> ImageToolkit <span class="pro">PRO</span></h1>
-    <button type="button" id="theme-toggle" class="icon-btn"></button>
+    <a id="back" class="icon-btn" href="#home" aria-label="All tools" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+    </a>
+    <h1 id="title">ImageToolkit</h1>
+    <a class="icon-btn" href="#history" aria-label="History">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    </a>
+    <button type="button" id="appearance" class="icon-btn" aria-label="Appearance">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+    </button>
   </header>
 
-  <p class="badge">🔒 Private: your files never leave this device</p>
-
-  <nav class="tabs" aria-label="Tools">
-    <button type="button" data-tab="pdf">Images → PDF</button>
-    <button type="button" data-tab="compress">Compress</button>
-    <button type="button" data-tab="history">History</button>
-  </nav>
-
-  <main>
-    <section id="view-pdf">
-      <label class="drop">
-        <input type="file" id="pdf-input" class="sr-only" accept="image/*" multiple>
-        <strong>＋ Add images</strong>
-        <span>Tap, drag and drop, or paste</span>
-      </label>
-
-      <div id="pdf-editor" hidden>
-        <ol id="pdf-list" class="list"></ol>
-        <div class="card">
-          <div class="grid3">
-            <label>Page
-              <select id="pdf-page"><option value="a4">A4</option><option value="letter">Letter</option><option value="fit">Fit image</option></select>
-            </label>
-            <label>Orientation
-              <select id="pdf-orient"><option value="auto">Auto</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
-            </label>
-            <label>Margin
-              <select id="pdf-margin"><option value="none">None</option><option value="small" selected>Small</option><option value="large">Large</option></select>
-            </label>
-          </div>
-          <label class="range">Image quality <output id="pdf-quality-out">80%</output>
-            <input type="range" id="pdf-quality" min="10" max="100" step="5" value="80">
-          </label>
-          <label class="check"><input type="checkbox" id="pdf-gray"> Grayscale</label>
-          <label>File name<input type="text" id="pdf-name" value="ImageToolkit_PDF" maxlength="100"></label>
-          <p id="pdf-size" class="size" role="status"></p>
-          <button type="button" id="pdf-download" class="primary">Download PDF</button>
-          <div class="row">
-            <button type="button" id="pdf-share" hidden>Share</button>
-            <button type="button" id="pdf-clear">Clear all</button>
-          </div>
-        </div>
-      </div>
+  <main id="views">
+    <section id="view-home" class="view">
+      <p class="lead">Simple, private image tools. Your files never leave this device.</p>
+      <input type="search" id="search" placeholder="Search tools" aria-label="Search tools">
+      <nav id="grid" class="grid-tools" aria-label="Tools"></nav>
+      <p id="no-tools" class="empty" hidden>No tool matches that.</p>
     </section>
 
-    <section id="view-compress" hidden>
-      <label class="drop">
-        <input type="file" id="cmp-input" class="sr-only" accept="image/*" multiple>
-        <strong>＋ Add photos</strong>
-        <span>One or many. Results appear automatically.</span>
-      </label>
-
-      <div class="card">
-        <div class="grid2">
-          <label>Format
-            <select id="cmp-format"><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option><option value="image/png">PNG (lossless)</option></select>
-          </label>
-          <label>Longest side
-            <select id="cmp-side"><option value="0">Original</option><option value="2048">2048 px</option><option value="1280">1280 px</option><option value="800">800 px</option></select>
-          </label>
-        </div>
-        <div id="cmp-lossy">
-          <label class="range">Quality <output id="cmp-quality-out">80%</output>
-            <input type="range" id="cmp-quality" min="10" max="100" step="5" value="80">
-          </label>
-          <label>Or keep under (KB), handy for exam and job forms
-            <input type="number" id="cmp-target" min="5" max="50000" inputmode="numeric" placeholder="Off">
-          </label>
-          <div class="chips">
-            <button type="button" data-kb="">Off</button>
-            <button type="button" data-kb="20">20 KB</button>
-            <button type="button" data-kb="50">50 KB</button>
-            <button type="button" data-kb="100">100 KB</button>
-            <button type="button" data-kb="200">200 KB</button>
-          </div>
-        </div>
-      </div>
-
-      <ul id="cmp-list" class="list"></ul>
-      <div class="row" id="cmp-actions" hidden>
-        <button type="button" id="cmp-zip" class="primary">Download all (.zip)</button>
-        <button type="button" id="cmp-clear">Clear all</button>
-      </div>
-    </section>
-
-    <section id="view-history" hidden>
+    <section id="view-history" class="view" hidden>
       <div class="card stats">
         <p><strong id="stat-count">0</strong><span>recent actions</span></p>
         <p><strong id="stat-saved">0 B</strong><span>space saved</span></p>
@@ -117,14 +56,12 @@
     </section>
   </main>
 
-  <dialog id="compare">
-    <div class="compare">
-      <img id="compare-after" alt="Compressed image">
-      <img id="compare-before" alt="Original image">
-    </div>
-    <input type="range" id="compare-range" min="0" max="100" value="50" aria-label="Slide to compare">
-    <p class="compare-labels"><span>◀ Original</span><span>Compressed ▶</span></p>
-    <form method="dialog"><button class="primary">Close</button></form>
+  <dialog id="settings" aria-label="Appearance">
+    <h2>Theme</h2>
+    <div class="chips" id="themes"></div>
+    <h2>Accent</h2>
+    <div class="swatches" id="accents"></div>
+    <form method="dialog"><button class="primary">Done</button></form>
   </dialog>
 
   <div id="toast" role="status" aria-live="polite"></div>
