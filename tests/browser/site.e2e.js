@@ -105,6 +105,8 @@ test('theme and accent are kept on every page', async () => {
   await page.click('#settings .go');
   for (const route of PAGES) {
     await page.goto(server.url + route);
+    // Safari's engine can report the old colours for an instant after loading.
+    await lib.until(page, () => getComputedStyle(document.body).backgroundColor === 'rgb(245, 246, 250)', null, 5000);
     assert.deepStrictEqual(await look(), ['light', 'rgb(245, 246, 250)', '#2dd4bf'], route);
   }
   await page.click('[data-appearance]');
