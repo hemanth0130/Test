@@ -137,7 +137,8 @@ test('Image to PDF: arrange the photos, then create the PDF', async () => {
   const low = await makePdf(page);
   await setRange(page, '#quality', 100);
   const high = await makePdf(page);
-  assert.ok(low.data.length < high.data.length / 2, `${low.data.length} vs ${high.data.length}`);
+  // How much smaller depends on each browser's JPEG encoder, so only the direction is checked.
+  low.images.forEach((image, i) => assert.ok(image.data.length < high.images[i].data.length, `page ${i + 1}: ${image.data.length} vs ${high.images[i].data.length}`));
 
   await page.fill('#name', 'my/doc');
   assert.strictEqual((await lib.download(page, '#download')).name, 'my_doc.pdf');
