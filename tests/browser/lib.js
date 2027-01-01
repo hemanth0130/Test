@@ -62,7 +62,12 @@ function watch(page) {
   const problems = [];
   page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
   page.on('pageerror', (error) => problems.push(error.message));
-  page.on('requestfailed', (request) => problems.push(`failed: ${request.url()} ${request.failure()?.errorText}`));
+  page.on('requestfailed', (request) => {
+    const error = request.failure()?.errorText;
+    // Browsers drop an icon that is still loading when the next page opens (seen in Firefox).
+    if (request.url().includes('/icons/') && /ABORTED|cancell?ed/i.test(error)) return;
+    problems.push(`failed: ${request.url()} ${error}`);
+  });
   page.on('response', (response) => { if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`); });
   return problems;
 }
