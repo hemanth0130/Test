@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data: https://*.workers.dev; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'">
+  <meta name="description" content="Free image compressor: make JPG, PNG and WebP photos smaller, or keep them under a KB limit. Nothing is uploaded.">
+  <meta name="theme-color" content="#07090f">
+  <title>Compress image · ImageToolkit</title>
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="../styles/main.css">
+  <script src="../scripts/moved.js"></script>
+  <script src="../scripts/theme.js"></script>
+  <script src="../scripts/core.js" defer></script>
+  <script src="../scripts/app.js" defer></script>
+  <script src="../scripts/images.js" defer></script>
+  <script src="../scripts/compress-image.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="../" aria-label="All tools">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+    </a>
+    <h1>Compress image</h1>
+    <a class="icon-btn" href="../history/" aria-label="History">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    </a>
+    <button type="button" class="icon-btn" data-appearance aria-label="Appearance">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="fill" d="M12 3a9 9 0 0 1 0 18z"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <noscript><p class="note">This tool needs JavaScript.</p></noscript>
+    <label class="drop" id="drop">
+      <input type="file" class="sr-only" accept="image/*" multiple>
+      <strong>＋ Add photos</strong>
+      <span>Up to 50. Results appear by themselves.</span>
+    </label>
+
+    <section class="card stack">
+      <fieldset class="seg four">
+        <legend class="label">Save as</legend>
+        <label><input type="radio" name="format" value="jpg" checked><span>JPG</span></label>
+        <label><input type="radio" name="format" value="jpeg"><span>JPEG</span></label>
+        <label><input type="radio" name="format" value="png"><span>PNG</span></label>
+        <label><input type="radio" name="format" value="webp"><span>WebP</span></label>
+      </fieldset>
+      <p class="hint">JPG and JPEG are the same format: only the name changes. PNG is lossless.</p>
+      <p class="hint" id="webp-note" hidden>This browser cannot save WebP on its own.</p>
+      <label class="field">Longest side<select id="side"><option value="0">Original</option><option value="2048">2048 px</option><option value="1280">1280 px</option><option value="800">800 px</option></select></label>
+      <label class="range" data-lossy>Quality <output id="quality-value">80%</output><input type="range" id="quality" min="10" max="100" step="5" value="80"></label>
+      <label class="field" data-lossy>Or keep under (KB), handy for exam and job forms<input type="number" id="target" min="5" max="50000" inputmode="numeric" placeholder="Off"></label>
+      <div class="chips" data-lossy>
+        <button type="button" data-kb="">Off</button>
+        <button type="button" data-kb="20">20 KB</button>
+        <button type="button" data-kb="50">50 KB</button>
+        <button type="button" data-kb="100">100 KB</button>
+        <button type="button" data-kb="200">200 KB</button>
+      </div>
+    </section>
+
+    <div class="progress" id="progress" hidden>
+      <progress id="bar" max="1" value="0" aria-label="Compressing"></progress>
+      <p id="progress-text" role="status"></p>
+      <button type="button" id="cancel">Cancel</button>
+    </div>
+    <div class="progress" id="stopped" hidden>
+      <p id="stopped-text" role="status"></p>
+      <button type="button" id="resume">Resume</button>
+    </div>
+    <ul class="list" id="list" aria-label="Photos"></ul>
+    <div class="stack" id="actions" hidden>
+      <button type="button" class="go" id="zip">Download all (.zip)</button>
+      <button type="button" id="clear">Clear all</button>
+    </div>
+    <p class="note">One photo at a time. A bad file is skipped, not the batch. Photos over 16 megapixels are scaled down.</p>
+
+    <dialog class="wide" id="compare" aria-label="Compare before and after">
+      <div class="compare"><img alt="Compressed image" id="after"><img alt="Original image" id="before"></div>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Slide to compare">
+      <p class="compare-labels"><span>◀ Original</span><span>Compressed ▶</span></p>
+      <form method="dialog"><button class="go">Close</button></form>
+    </dialog>
+  </main>
+  <footer>© 2025–2026 Hemanth. All rights reserved</footer>
+</body>
+</html>

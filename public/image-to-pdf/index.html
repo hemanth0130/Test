@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data: https://*.workers.dev; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'">
+  <meta name="description" content="Free image to PDF converter: put up to 50 photos into one PDF, on your device. Nothing is uploaded.">
+  <meta name="theme-color" content="#07090f">
+  <title>Image to PDF · ImageToolkit</title>
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="../styles/main.css">
+  <script src="../scripts/moved.js"></script>
+  <script src="../scripts/theme.js"></script>
+  <script src="../scripts/core.js" defer></script>
+  <script src="../scripts/app.js" defer></script>
+  <script src="../scripts/images.js" defer></script>
+  <script src="../scripts/image-to-pdf.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="../" aria-label="All tools">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+    </a>
+    <h1>Image to PDF</h1>
+    <a class="icon-btn" href="../history/" aria-label="History">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    </a>
+    <button type="button" class="icon-btn" data-appearance aria-label="Appearance">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="fill" d="M12 3a9 9 0 0 1 0 18z"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <noscript><p class="note">This tool needs JavaScript.</p></noscript>
+    <label class="drop" id="drop">
+      <input type="file" class="sr-only" accept="image/*" multiple>
+      <strong>＋ Add photos</strong>
+      <span>Up to 50. Tap, drag and drop, or paste.</span>
+    </label>
+    <ul class="list" id="skipped" aria-label="Files not added"></ul>
+
+    <section class="card" id="panel" hidden>
+      <fieldset id="controls" class="stack">
+        <ol class="pages" id="pages" aria-label="Pages"></ol>
+        <p class="hint">Tap a photo to move, rotate or remove it.</p>
+        <div class="buttons four">
+          <button type="button" id="earlier">← Earlier</button>
+          <button type="button" id="later">Later →</button>
+          <button type="button" id="rotate">Rotate</button>
+          <button type="button" id="remove">Remove</button>
+        </div>
+        <fieldset class="seg">
+          <legend class="label">Page size</legend>
+          <label><input type="radio" name="size" value="a4" checked><span>A4</span></label>
+          <label><input type="radio" name="size" value="letter"><span>Letter</span></label>
+          <label><input type="radio" name="size" value="fit"><span>Fit photo</span></label>
+        </fieldset>
+        <fieldset class="seg" id="orientation">
+          <legend class="label">Orientation</legend>
+          <label><input type="radio" name="orientation" value="auto" checked><span>Auto</span></label>
+          <label><input type="radio" name="orientation" value="portrait"><span>Portrait</span></label>
+          <label><input type="radio" name="orientation" value="landscape"><span>Landscape</span></label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend class="label">Margin</legend>
+          <label><input type="radio" name="margin" value="none"><span>None</span></label>
+          <label><input type="radio" name="margin" value="small" checked><span>Small</span></label>
+          <label><input type="radio" name="margin" value="large"><span>Large</span></label>
+        </fieldset>
+        <label class="range">Quality <output id="quality-value">80%</output><input type="range" id="quality" min="10" max="100" step="5" value="80"></label>
+        <label class="switch">Grayscale <input type="checkbox" id="gray" role="switch"></label>
+        <label class="field">File name<input type="text" id="name" value="ImageToolkit_PDF" maxlength="100"></label>
+      </fieldset>
+
+      <div class="progress" id="progress" hidden>
+        <progress id="bar" max="1" value="0" aria-label="Progress"></progress>
+        <p id="progress-text" role="status"></p>
+        <button type="button" id="cancel">Cancel</button>
+      </div>
+      <button type="button" class="go" id="create">Create PDF</button>
+      <div class="result" id="result" hidden>
+        <p id="result-text" role="status"></p>
+        <div class="buttons" id="result-actions">
+          <button type="button" class="go" id="download">Download PDF</button>
+          <button type="button" id="share" hidden>Share</button>
+        </div>
+        <ul class="failed" id="failed"></ul>
+        <button type="button" id="retry" hidden>Retry</button>
+      </div>
+      <button type="button" id="clear">Clear all</button>
+    </section>
+
+    <p class="note">Everything happens on your device. Photos over 16 megapixels are scaled down.</p>
+  </main>
+  <footer>© 2025–2026 Hemanth. All rights reserved</footer>
+</body>
+</html>

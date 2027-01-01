@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const core = require('../scripts/core.js');
+const core = require('../public/scripts/core.js');
+
+const bytes = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 
 test('formats sizes and file names', () => {
   assert.strictEqual(core.formatBytes(0), '0 B');
@@ -12,8 +14,27 @@ test('formats sizes and file names', () => {
   assert.strictEqual(core.uniqueName('A.jpg', used), 'A (2).jpg');
 });
 
+test('tells file types from their content', () => {
+  const cases = [
+    [[0xff, 0xd8, 0xff, 0xe0], 'image/jpeg'],
+    [[0x89, ...bytes('PNG\r\n')], 'image/png'],
+    [bytes('GIF89a'), 'image/gif'],
+    [bytes('RIFF\0\0\0\0WEBPVP8 '), 'image/webp'],
+    [bytes('BM\0\0'), 'image/bmp'],
+    [bytes('\0\0\0\x18ftypheic'), 'image/heic'],
+    [bytes('\0\0\0\x18ftypavif'), 'image/avif'],
+    [bytes('II*\0\x08\0'), 'image/tiff'],
+    [bytes('%PDF-1.7'), 'application/pdf'],
+    [bytes('<?xml version="1.0"?><svg>'), 'image/svg+xml'],
+    [bytes('\0\0\0\x18ftypisom'), ''],
+    [bytes('just some text'), ''],
+  ];
+  for (const [head, type] of cases) assert.strictEqual(core.sniffType(new Uint8Array(head)), type, String(head));
+});
+
 test('fits images within limits', () => {
   assert.deepStrictEqual(core.fitDimensions(4000, 2000, 800), [800, 400]);
+  assert.deepStrictEqual(core.fitDimensions(100, 50, 800), [100, 50]);
   const [w, h] = core.fitDimensions(8000, 6000);
   assert.ok(w * h <= 16.01e6);
 });
@@ -22,24 +43,65 @@ test('lays pages out inside the margins', () => {
   const wide = core.layoutPage(2000, 1000);
   assert.ok(wide.pageW > wide.pageH);
   assert.ok(wide.x >= 28 && wide.w <= wide.pageW - 56);
+  const portrait = core.layoutPage(2000, 1000, { orientation: 'portrait', margin: 'none', size: 'letter' });
+  assert.ok(portrait.pageH > portrait.pageW);
+  assert.strictEqual(portrait.x, 0);
+  const fit = core.layoutPage(400, 300, { size: 'fit', margin: 'none' });
+  assert.deepStrictEqual([fit.pageW, fit.pageH], [300, 225]);
 });
+
+// Every cross-reference entry must point at the object it names.
+function checkPdf(text, pages) {
+  assert.ok(text.startsWith('%PDF-1.4\n'));
+  assert.ok(text.endsWith('%%EOF\n'));
+  assert.match(text, new RegExp(`/Type /Pages /Kids \\[[^\\]]*\\] /Count ${pages} >>`));
+  const xref = Number(text.match(/startxref\n(\d+)/)[1]);
+  assert.ok(text.startsWith(`xref\n0 ${3 + pages * 3}\n`, xref));
+  const entries = text.slice(xref).match(/^\d{10} 00000 n /gm);
+  assert.strictEqual(entries.length, 2 + pages * 3);
+  entries.forEach((line, i) => assert.ok(text.startsWith(`${i + 1} 0 obj`, Number(line.slice(0, 10)))));
+}
 
 test('writes a PDF whose cross-reference offsets are correct', () => {
   const image = { jpeg: new Uint8Array([255, 216, 255, 217]), width: 10, height: 20 };
-  const text = Buffer.from(core.buildPdf([image, image])).toString('latin1');
-  const xref = Number(text.match(/startxref\n(\d+)/)[1]);
-  assert.ok(text.startsWith('xref\n0 9\n', xref));
-  text.slice(xref).match(/^\d{10} 00000 n /gm).forEach((line, i) => {
-    assert.ok(text.startsWith(`${i + 1} 0 obj`, Number(line.slice(0, 10))));
-  });
+  checkPdf(Buffer.from(core.buildPdf([image, image])).toString('latin1'), 2);
+  assert.throws(() => core.pdfParts([]), /at least one/);
 });
 
-test('computes CRC-32 and writes a ZIP', () => {
+test('builds the same PDF from Blobs without copying them', async () => {
+  const data = new Uint8Array([255, 216, 255, 10, 13, 255, 217]);
+  const jpeg = new Blob([data]);
+  const parts = core.pdfParts([{ jpeg, width: 30, height: 20 }]);
+  assert.ok(parts.includes(jpeg), 'the photo itself is a part of the file');
+  const pdf = Buffer.from(await new Blob(parts).arrayBuffer());
+  checkPdf(pdf.toString('latin1'), 1);
+  assert.deepStrictEqual(pdf, Buffer.from(core.buildPdf([{ jpeg: data, width: 30, height: 20 }])));
+});
+
+test('computes CRC-32 and writes a ZIP', async () => {
   const data = new TextEncoder().encode('123456789');
   assert.strictEqual(core.crc32(data), 0xcbf43926);
-  const zip = core.buildZip([{ name: 'a.txt', data }]);
-  assert.strictEqual(Buffer.from(zip).readUInt32LE(0), 0x04034b50);
-  assert.strictEqual(Buffer.from(zip).readUInt32LE(zip.length - 22), 0x06054b50);
+  const zip = Buffer.from(core.buildZip([{ name: 'a.txt', data }, { name: 'é.txt', data }], new Date(2027, 0, 1)));
+  assert.strictEqual(zip.readUInt32LE(0), 0x04034b50);
+  const end = zip.length - 22;
+  assert.strictEqual(zip.readUInt32LE(end), 0x06054b50);
+  assert.strictEqual(zip.readUInt16LE(end + 10), 2);
+  // Follow the central directory to each file.
+  let entry = zip.readUInt32LE(end + 16);
+  for (const name of ['a.txt', 'é.txt']) {
+    assert.strictEqual(zip.readUInt32LE(entry), 0x02014b50);
+    assert.strictEqual(zip.readUInt32LE(entry + 16), 0xcbf43926);
+    const nameLength = zip.readUInt16LE(entry + 28);
+    assert.strictEqual(zip.subarray(entry + 46, entry + 46 + nameLength).toString('utf8'), name);
+    const local = zip.readUInt32LE(entry + 42);
+    assert.strictEqual(zip.readUInt32LE(local), 0x04034b50);
+    const start = local + 30 + zip.readUInt16LE(local + 26);
+    assert.strictEqual(zip.subarray(start, start + 9).toString(), '123456789');
+    entry += 46 + nameLength;
+  }
+  const blobs = core.zipParts([{ name: 'a.txt', data: new Blob([data]), crc: 0xcbf43926 }], new Date(2027, 0, 1));
+  const fromBlobs = Buffer.from(await new Blob(blobs).arrayBuffer());
+  assert.deepStrictEqual(fromBlobs, Buffer.from(core.buildZip([{ name: 'a.txt', data }], new Date(2027, 0, 1))));
 });
 
 test('reaches a target size, or says it could not', async () => {
@@ -57,33 +119,4 @@ test('keeps a crop inside the image and at the chosen ratio', () => {
   const sized = core.dragCrop(core.initialCrop(1, 2), 'se', 5, 5, 1, 2);
   assert.ok(sized.x + sized.w <= 1 && sized.y + sized.h <= 1);
   assert.ok(Math.abs((sized.w * 2) / sized.h - 1) < 1e-9);
-});
-
-test('adjusts colours', () => {
-  const pixel = () => new Uint8ClampedArray([200, 100, 50, 255]);
-  assert.deepStrictEqual([...core.adjustPixels(pixel(), {})], [200, 100, 50, 255]);
-  const mono = core.adjustPixels(pixel(), { effect: 'mono' });
-  assert.ok(mono[0] === mono[1] && mono[1] === mono[2]);
-  assert.deepStrictEqual([...core.adjustPixels(pixel(), { effect: 'invert' })], [55, 155, 205, 255]);
-});
-
-test('finds the main colours', () => {
-  const data = new Uint8ClampedArray([255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 9, 9, 9, 0]);
-  assert.deepStrictEqual(core.palette(data).map(core.toHex), ['#FF0000', '#0000FF']);
-});
-
-test('lays out collages and split tiles', () => {
-  const grid = core.collageLayout([[10, 10], [10, 10], [10, 10]], { width: 100, columns: 2 });
-  assert.deepStrictEqual([grid.width, grid.height], [100, 100]);
-  const tall = core.collageLayout(Array(20).fill([100, 1000]), { layout: 'vertical', width: 3000 });
-  assert.ok(tall.width * tall.height <= 16.1e6 && tall.height <= 8192);
-  const tiles = core.splitTiles(100, 50, 3, 3);
-  assert.strictEqual(tiles.reduce((sum, t) => sum + t.w * t.h, 0), 5000);
-});
-
-test('reads camera details from a JPEG', () => {
-  const tiff = [73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 15, 1, 2, 0, 4, 0, 0, 0, 67, 97, 109, 0, 0, 0, 0, 0];
-  const jpeg = new Uint8Array([255, 216, 255, 225, 0, tiff.length + 8, 69, 120, 105, 102, 0, 0, ...tiff, 255, 217]);
-  assert.strictEqual(core.readExif(jpeg)['Camera make'], 'Cam');
-  assert.deepStrictEqual(core.readExif(new Uint8Array([1, 2, 3])), {});
 });

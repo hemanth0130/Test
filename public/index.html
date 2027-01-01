@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data: https://*.workers.dev; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'">
+  <meta name="description" content="Free online tools: turn photos into a PDF and compress images. Your files stay on your device.">
+  <meta name="theme-color" content="#07090f">
+  <title>ImageToolkit: Image to PDF and image compressor</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles/main.css">
+  <script src="scripts/moved.js"></script>
+  <script src="scripts/theme.js"></script>
+  <script src="scripts/core.js" defer></script>
+  <script src="scripts/app.js" defer></script>
+  <script src="scripts/home.js" defer></script>
+</head>
+<body class="home">
+  <header class="topbar">
+    <svg class="logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8"/><path d="M6 20l6-8 4 5 3-3 3 6z"/></svg>
+    <p class="brand">ImageToolkit</p>
+    <input type="search" id="search" placeholder="Search: jpg to pdf" aria-label="Search tools" autocomplete="off">
+    <a class="icon-btn" href="history/" aria-label="History">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    </a>
+    <button type="button" class="icon-btn" data-appearance aria-label="Appearance">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="fill" d="M12 3a9 9 0 0 1 0 18z"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <h1 class="headline">Every tool, one click away</h1>
+    <div class="groups">
+      <section class="group" data-group>
+        <h2 class="label">PDF tools</h2>
+        <div class="tools-grid">
+          <a class="tool" href="image-to-pdf/" data-tool="jpg jpeg png photos pictures images to pdf combine">Image to PDF</a>
+        </div>
+      </section>
+      <section class="group" data-group>
+        <h2 class="label">Images</h2>
+        <div class="tools-grid">
+          <a class="tool" href="compress-image/" data-tool="reduce size kb smaller png to jpg jpeg webp convert photo">Compress image</a>
+        </div>
+      </section>
+    </div>
+    <p id="no-tools" class="empty" hidden>No tool matches that.</p>
+    <p class="note">These tools run on your device. Your files are not uploaded.</p>
+  </main>
+  <footer>© 2025–2026 Hemanth. All rights reserved</footer>
+</body>
+</html>

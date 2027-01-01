@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The project in the Cloudflare dashboard must use this exact name.
+  "name": "imagetoolkit",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": true,
+  "preview_urls": true,
+  // `wrangler preview` (the test link for each branch) needs this block, even when empty.
+  "previews": {}
+  // The API and its database are added with the Office tools:
+  // D1 "toolkit-usage", id 9cfa086c-34bf-44fb-a5ea-a4a36b529a9d.
+}

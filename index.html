@@ -1,70 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="auto">
+<!-- The old GitHub Pages address. The site itself is in public/ and moves to Cloudflare. -->
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'">
-  <meta name="description" content="Private image tools in your browser: PDF, compress, crop, filters, watermark, collage, split, colours and metadata.">
-  <meta name="theme-color" content="#fafafa">
-  <title>ImageToolkit Pro</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles/main.css">
-  <script src="scripts/theme.js"></script>
-  <script src="scripts/core.js" defer></script>
-  <script src="scripts/app.js" defer></script>
-  <script src="scripts/tools/pdf.js" defer></script>
-  <script src="scripts/tools/compress.js" defer></script>
-  <script src="scripts/tools/edit.js" defer></script>
-  <script src="scripts/tools/watermark.js" defer></script>
-  <script src="scripts/tools/collage.js" defer></script>
-  <script src="scripts/tools/split.js" defer></script>
-  <script src="scripts/tools/colors.js" defer></script>
-  <script src="scripts/tools/info.js" defer></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://*.workers.dev; script-src 'self'; object-src 'none'; base-uri 'self'">
+  <meta name="theme-color" content="#07090f">
+  <title>ImageToolkit</title>
+  <script src="public/scripts/moved.js" data-stub></script>
+  <noscript><meta http-equiv="refresh" content="0; url=public/"></noscript>
 </head>
 <body>
-  <header class="topbar">
-    <a id="back" class="icon-btn" href="#home" aria-label="All tools" hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-    </a>
-    <h1 id="title">ImageToolkit</h1>
-    <a class="icon-btn" href="#history" aria-label="History">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-    </a>
-    <button type="button" id="appearance" class="icon-btn" aria-label="Appearance">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
-    </button>
-  </header>
-
-  <main id="views">
-    <section id="view-home" class="view">
-      <p class="lead">Simple, private image tools. Your files never leave this device.</p>
-      <input type="search" id="search" placeholder="Search tools" aria-label="Search tools">
-      <nav id="grid" class="grid-tools" aria-label="Tools"></nav>
-      <p id="no-tools" class="empty" hidden>No tool matches that.</p>
-    </section>
-
-    <section id="view-history" class="view" hidden>
-      <div class="card stats">
-        <p><strong id="stat-count">0</strong><span>recent actions</span></p>
-        <p><strong id="stat-saved">0 B</strong><span>space saved</span></p>
-      </div>
-      <ul id="history-list" class="list"></ul>
-      <p id="history-empty" class="empty">No activities recorded yet.</p>
-      <button type="button" id="history-clear" class="danger">Clear history</button>
-    </section>
-  </main>
-
-  <dialog id="settings" aria-label="Appearance">
-    <h2>Theme</h2>
-    <div class="chips" id="themes"></div>
-    <h2>Accent</h2>
-    <div class="swatches" id="accents"></div>
-    <form method="dialog"><button class="primary">Done</button></form>
-  </dialog>
-
-  <div id="toast" role="status" aria-live="polite"></div>
-  <footer>© 2025–2026 Hemanth. All rights reserved</footer>
+  <p><a href="public/">Open ImageToolkit</a></p>
 </body>
 </html>

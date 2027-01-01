@@ -1,54 +1,60 @@
-# ImageToolkit Pro
+# ImageToolkit
 
-Minimal, private image tools that run entirely in your browser. No uploads, no build step, no dependencies.
+Free image tools that run in your browser. Your photos stay on your device.
 
-![Home screen and photo editor](docs/screenshot.png)
+![Home page, Image to PDF and Compress image on a phone](docs/screenshot.png)
 
 ## Tools
 
 | Tool | What it does |
 | --- | --- |
-| Images to PDF | Reorder, rotate, page size, margins, grayscale, share |
-| Compress & convert | Batch, "keep under N KB", resize, JPG / PNG / WebP, before/after slider, ZIP |
-| Photo editor | Crop with ratios, rotate, flip, filters, adjustments, resize |
-| Watermark | Text watermark, corner or tiled, single or batch |
-| Collage & stitch | Grid, vertical or horizontal with spacing and background |
-| Split image | Rows × columns tiles as a ZIP |
-| Colour picker | Pick colours, extract a palette, copy as CSS |
-| Info & privacy | Dimensions, SHA-256, camera and GPS data, remove metadata, Base64 |
+| Image to PDF | Up to 50 photos into one PDF: reorder, rotate, page size, orientation, margins, quality, grayscale, share |
+| Compress image | Up to 50 photos: JPG, JPEG, PNG or WebP, quality or a KB limit, resize, before/after, ZIP |
 
-Also: Auto / Light / Dark / AMOLED themes, accent colours, smooth transitions, history, drag and drop, paste, and an installable app that works offline.
+One photo is worked on at a time, so large batches fit in a phone's memory. A bad file is skipped and listed with the reason. More tools come in later phases and appear on the home page once they work.
+
+Also: Dark, AMOLED, Light and Auto themes, accent colours, history, drag and drop, paste and offline use.
 
 ## Run
-
-Open `index.html`, or serve the folder and visit http://localhost:8000:
 
 ```bash
 npm start
 ```
 
-Installing, offline mode and SHA-256 need HTTPS or localhost.
+Then visit http://localhost:8000. The site is the `public/` folder, with no build step.
 
-## Publish free with GitHub Pages
+## Publish
 
-Settings → Pages → Deploy from a branch → `main` / `(root)`.
+**Cloudflare (the new home).** In the dashboard: Workers & Pages → Import a repository → this one. The project name must be `imagetoolkit` (see `wrangler.jsonc`). Turn on preview builds to get a test link for each branch.
+
+**GitHub Pages (the old address).** Keeps working from `main` and opens `public/`. Once the Cloudflare address is live, put it in `NEW_SITE` in `public/scripts/moved.js`: old visitors are then sent there, but only when it answers.
 
 ## Test
 
 ```bash
-npm test
+npm test                                   # logic and file checks
+npm install --no-save playwright@1.63.0    # once, for the browser tests
+npx playwright install chromium
+npm run test:browser
 ```
+
+The browser tests cover every page and run 50-photo batches against a simulated iPhone memory limit. `BROWSER=webkit` (Safari's engine) or `BROWSER=firefox` picks another browser. GitHub Actions runs all three on every push.
 
 ## Project layout
 
 ```
-index.html           page shell
-styles/main.css      themes, layout, transitions
-scripts/core.js      image, PDF, ZIP and EXIF logic (tested)
-scripts/app.js       navigation, history, appearance
-scripts/tools/       one file per tool
-sw.js                offline support
-tests/               unit tests
+public/              the website
+  index.html         home page and search
+  image-to-pdf/      one folder per tool
+  compress-image/
+  history/
+  scripts/           core.js (logic), images.js (photo memory), one file per page
+  styles/main.css    themes and layout
+  sw.js              offline support
+  _headers           security headers on Cloudflare
+index.html, sw.js    keep the old GitHub Pages address working
+wrangler.jsonc       Cloudflare settings
+tests/               unit tests, browser tests in tests/browser/
 ```
 
 ## Credits
